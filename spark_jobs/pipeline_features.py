@@ -1,35 +1,89 @@
+from pathlib import Path
+
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import col, when
 
-spark = SparkSession.builder \
-    .appName("NFL_4th_Down_Feature_Engineering") \
+
+# ==============================================================================
+# LOCAL PROJECT PATHS
+# Assumes structure like:
+# team2/
+#   gold/
+#     gold_fourthdown/
+#   spark_jobs/
+#     pipeline_clean.py
+#     pipeline_join.py
+#     pipeline_features.py
+# ==============================================================================
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+GOLD_BASE = PROJECT_ROOT / "gold"
+
+GOLD_BASE.mkdir(parents=True, exist_ok=True)
+
+
+def spark_path(path_obj: Path) -> str:
+    """Return absolute local path string for Spark on macOS/Linux."""
+    return str(path_obj.resolve())
+
+
+def assert_exists(path_obj: Path, label: str) -> None:
+    if not path_obj.exists():
+        raise FileNotFoundError(f"{label} not found: {path_obj}")
+
+
+# ------------------------------------------------------------------------------
+# Input from pipeline_join.py output
+# ------------------------------------------------------------------------------
+GOLD_INPUT_PATH = GOLD_BASE / "gold_fourthdown"
+
+# ------------------------------------------------------------------------------
+# Output feature table
+# ------------------------------------------------------------------------------
+FEATURE_PATH = GOLD_BASE / "gold_4th_down_features"
+
+assert_exists(GOLD_INPUT_PATH, "gold_fourthdown output from pipeline_join.py")
+
+print(f"PROJECT_ROOT:    {PROJECT_ROOT}")
+print(f"GOLD_INPUT_PATH: {GOLD_INPUT_PATH}")
+print(f"FEATURE_PATH:    {FEATURE_PATH}")
+
+spark = (
+    SparkSession.builder
+    .appName("NFL_4th_Down_Feature_Engineering")
     .getOrCreate()
+)
 
-GOLD_PATH = "gs://msba405-btp-curated/gold/gold_pbp_weather_4th_down"
+spark.sparkContext.setLogLevel("WARN")
 
-gold_df = spark.read.parquet(GOLD_PATH)
-
-# print("Gold row count:", gold_df.count())
+gold_df = spark.read.parquet(spark_path(GOLD_INPUT_PATH))
 
 features_df = gold_df
 
-# Drop ETL / intermediate columns you don't want exposed downstream
+# ------------------------------------------------------------------------------
+# Drop ETL/intermediate columns you do not want downstream
+# ------------------------------------------------------------------------------
 cols_to_drop = [
-    "temp", "wind",
-    "temp_num", "wind_num",
-    "avg_temp", "avg_wind", "avg_precip",
-    "w_stadium_id", "w_date",
+    "temp",
+    "wind",
+    "temp_num",
+    "wind_num",
+    "avg_temp",
+    "avg_wind",
+    "avg_precip",
+    "w_stadium_id",
+    "w_date",
     "sched_stadium_id"
 ]
 
-# Drop only columns that actually exist (safe against schema changes)
 existing_to_drop = [c for c in cols_to_drop if c in features_df.columns]
 features_df = features_df.drop(*existing_to_drop)
 
 print("Dropped columns:", existing_to_drop)
-print("Feature DF columns:", len(features_df.columns))
+print("Feature DF columns after drop:", len(features_df.columns))
 
-# Field Goal Attempt
+# ------------------------------------------------------------------------------
+# Core decision flags
+# ------------------------------------------------------------------------------
 features_df = features_df.withColumn(
     "is_fg_attempt",
     when(
@@ -38,19 +92,16 @@ features_df = features_df.withColumn(
     ).otherwise(0)
 )
 
-# Punt
 features_df = features_df.withColumn(
     "is_punt",
     when(col("play_type") == "punt", 1).otherwise(0)
 )
 
-# Go Attempt (Definition: not punt and not FG)
 features_df = features_df.withColumn(
     "is_go_attempt",
     when((col("is_fg_attempt") == 0) & (col("is_punt") == 0), 1).otherwise(0)
 )
 
-# Conversion (only for go attempts)
 features_df = features_df.withColumn(
     "is_conversion",
     when(
@@ -60,9 +111,9 @@ features_df = features_df.withColumn(
     ).otherwise(0)
 )
 
-from pyspark.sql.functions import col, when
-
-# Yards to go bucket
+# ------------------------------------------------------------------------------
+# Buckets
+# ------------------------------------------------------------------------------
 features_df = features_df.withColumn(
     "ydstogo_bucket",
     when(col("ydstogo") <= 2, "1-2")
@@ -71,7 +122,6 @@ features_df = features_df.withColumn(
     .otherwise("10+")
 )
 
-# Field position bucket (yardline_100: distance to opponent endzone)
 features_df = features_df.withColumn(
     "field_position_bucket",
     when(col("yardline_100") <= 20, "Red Zone (<=20)")
@@ -80,7 +130,6 @@ features_df = features_df.withColumn(
     .otherwise("Own Territory (>60)")
 )
 
-# Score state bucket
 features_df = features_df.withColumn(
     "score_state_bucket",
     when(col("score_differential") <= -8, "Down 8+")
@@ -90,7 +139,6 @@ features_df = features_df.withColumn(
     .otherwise("Up 8+")
 )
 
-# Game phase (Quarter) bucket
 features_df = features_df.withColumn(
     "game_phase_bucket",
     when(col("qtr") == 1, "Q1")
@@ -101,7 +149,6 @@ features_df = features_df.withColumn(
     .otherwise("OT")
 )
 
-# Temperature bucket
 features_df = features_df.withColumn(
     "temp_bucket",
     when(col("final_temp") < 40, "Cold (<40F)")
@@ -109,7 +156,6 @@ features_df = features_df.withColumn(
     .otherwise("Warm (70F+)")
 )
 
-# Wind bucket
 features_df = features_df.withColumn(
     "wind_bucket",
     when(col("final_wind") < 5, "Calm (<5mph)")
@@ -117,28 +163,38 @@ features_df = features_df.withColumn(
     .otherwise("Windy (15mph+)")
 )
 
-# Roof bucket
 features_df = features_df.withColumn(
     "roof_bucket",
     when(col("roof_norm").isin("dome", "closed"), "indoor")
     .otherwise("outdoor")
 )
 
-# Precip bucket (clean dry vs wet signal)
 features_df = features_df.withColumn(
     "precip_bucket",
     when(col("final_precip") == 0, "No Precip")
     .otherwise("Precip")
 )
 
-features_df = features_df.drop("two_point_conv_result","extra_point_result","field_goal_result")  # Dropping due to data quality issues
+# ------------------------------------------------------------------------------
+# Drop low-quality or unnecessary outcome columns if they exist
+# ------------------------------------------------------------------------------
+drop_if_exists = [
+    "two_point_conv_result",
+    "extra_point_result",
+    "field_goal_result"
+]
+existing_bad_cols = [c for c in drop_if_exists if c in features_df.columns]
+if existing_bad_cols:
+    features_df = features_df.drop(*existing_bad_cols)
 
+print("Dropped low-quality outcome columns:", existing_bad_cols)
 
-FEATURE_PATH = "gs://msba405-btp-curated/gold/gold_4th_down_features"
-
-features_df.write.mode("overwrite").parquet(FEATURE_PATH)
+# ------------------------------------------------------------------------------
+# Write final feature table
+# ------------------------------------------------------------------------------
+features_df.write.mode("overwrite").parquet(spark_path(FEATURE_PATH))
 
 print("Gold Feature table successfully written to:", FEATURE_PATH)
 
-spark.stop()    
-
+spark.stop()
+print("pipeline_features.py completed successfully.")
