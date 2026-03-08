@@ -19,7 +19,14 @@ def assert_exists(path_obj: Path, label: str) -> None:
     if not path_obj.exists():
         raise FileNotFoundError(f"{label} not found: {path_obj}")
 
+
+
+# Input from pipeline_join.py output
+
 GOLD_INPUT_PATH = GOLD_BASE / "gold_fourthdown"
+
+
+# Output feature table
 
 FEATURE_PATH = GOLD_BASE / "gold_4th_down_features"
 
@@ -41,6 +48,8 @@ gold_df = spark.read.parquet(spark_path(GOLD_INPUT_PATH))
 
 features_df = gold_df
 
+
+# Drop ETL/intermediate columns you do not want downstream
 cols_to_drop = [
     "temp",
     "wind",
@@ -59,6 +68,7 @@ features_df = features_df.drop(*existing_to_drop)
 
 print("Dropped columns:", existing_to_drop)
 print("Feature DF columns after drop:", len(features_df.columns))
+
 
 features_df = features_df.withColumn(
     "is_fg_attempt",
@@ -86,6 +96,7 @@ features_df = features_df.withColumn(
         1
     ).otherwise(0)
 )
+
 
 features_df = features_df.withColumn(
     "ydstogo_bucket",
@@ -147,6 +158,7 @@ features_df = features_df.withColumn(
     when(col("final_precip") == 0, "No Precip")
     .otherwise("Precip")
 )
+
 
 drop_if_exists = [
     "two_point_conv_result",

@@ -15,6 +15,7 @@ from pyspark.sql.functions import (
 )
 
 
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SILVER_BASE = PROJECT_ROOT / "silver"
 GOLD_BASE = PROJECT_ROOT / "gold"
@@ -37,8 +38,9 @@ def existing_cols(df, cols):
     return [c for c in cols if c in df.columns]
 
 
-
 # Input Paths (Silver Layer - Parquet)
+# These should match outputs from pipeline_clean.py
+
 IN_TEAMS = SILVER_BASE / "cleaned_teams"
 IN_SCHEDULES = SILVER_BASE / "cleaned_schedules"
 IN_PBP = SILVER_BASE / "cleaned_pbp"
@@ -46,13 +48,14 @@ IN_WEATHER = SILVER_BASE / "cleaned_weather_master"
 IN_WEATHER_BRIDGE_MAPPER = SILVER_BASE / "cleaned_weather_bridge_mapper"
 
 
-# Output Path (Gold Layer)
 
+# Output Path (Gold Layer)
 GOLD_PATH = GOLD_BASE / "gold_fourthdown"
 
 
 
 # Validate inputs
+
 
 required_paths = [
     (IN_TEAMS, "cleaned_teams"),
@@ -68,6 +71,7 @@ for path_obj, label in required_paths:
 print(f"PROJECT_ROOT: {PROJECT_ROOT}")
 print(f"SILVER_BASE:  {SILVER_BASE}")
 print(f"GOLD_PATH:    {GOLD_PATH}")
+
 
 spark = (
     SparkSession.builder
@@ -218,6 +222,8 @@ gold_df = gold_df.join(
     how="left"
 )
 
+# Coverage stats
+
 cov = gold_df.agg(
     count("*").alias("rows"),
     fsum(when(col("avg_temp").isNotNull(), 1).otherwise(0)).alias("rows_with_noaa_temp"),
@@ -234,6 +240,8 @@ if cov["rows"] and cov["rows"] > 0:
     print("Final temp coverage %:", cov["rows_with_final_temp"] / cov["rows"])
 
 
+
+#  Save Gold
 
 gold_df.write.mode("overwrite").parquet(spark_path(GOLD_PATH))
 

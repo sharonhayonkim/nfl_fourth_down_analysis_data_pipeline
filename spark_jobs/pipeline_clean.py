@@ -7,6 +7,15 @@ from pyspark.sql.types import IntegerType, FloatType
 from pyspark.sql.window import Window
 
 
+# ==============================================================================
+# LOCAL PROJECT PATHS
+# Expected structure:
+# team2/
+#   bronze/
+#   silver/
+#   spark_jobs/
+#       pipeline_clean.py
+# ==============================================================================
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 BRONZE_BASE = PROJECT_ROOT / "bronze"
 SILVER_BASE = PROJECT_ROOT / "silver"
@@ -42,7 +51,10 @@ def write_parquet(df, out_path: Path) -> None:
     safe_delete_dir(out_path)
     df.write.mode("overwrite").parquet(spark_path(out_path))
 
-#input directories
+
+# ------------------------------------------------------------------------------
+# Input Paths (Bronze Layer)
+# ------------------------------------------------------------------------------
 IN_OFFICIALS = BRONZE_BASE / "dimensions" / "officials.csv"
 IN_TEAMS = BRONZE_BASE / "dimensions" / "teams.csv"
 IN_ROSTERS = BRONZE_BASE / "dimensions" / "rosters.csv"
@@ -83,9 +95,9 @@ OUT_PLAY_BY_PLAY = SILVER_BASE / "cleaned_pbp"
 OUT_WEATHER_SILVER = SILVER_BASE / "cleaned_weather_master"
 OUT_WEATHER_MAPPER_B_SILVER = SILVER_BASE / "cleaned_weather_bridge_mapper"
 
-
+# ------------------------------------------------------------------------------
 # Validate required inputs
-
+# ------------------------------------------------------------------------------
 required_paths = [
     (IN_OFFICIALS, "officials.csv"),
     (IN_TEAMS, "teams.csv"),
