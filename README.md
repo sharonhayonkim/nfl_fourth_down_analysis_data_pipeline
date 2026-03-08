@@ -6,12 +6,12 @@ The pipeline processes raw input data from the bronze layer, transforms it using
 
 ---
 ## Instructions
-1.) Clone the Git repo 
-2.) Rename .env.example to .env
-3.) Download the input data from here: https://drive.google.com/drive/folders/1LIvGGakadSXzA0yxhmH698Tgx-u_PhNO?usp=sharing
-4.) Unzip the data such that bronze folder appears inside team2 folder (For detailed view of folder structure see below)
-5.) Run bash run_scripts.py command inside team2 directory to run the entire pipeline.
-6.) Final Tableau Dashboard : 
+-- (1) Clone the Git repo 
+-- (2) Rename .env.example to .env
+-- (3) Download the input data from here: https://drive.google.com/drive/folders/1LIvGGakadSXzA0yxhmH698Tgx-u_PhNO?usp=sharing
+-- (4) Unzip the data such that bronze folder appears inside team2 folder (For detailed view of folder structure see below)
+-- (5) Run bash run_scripts.py command inside team2 directory to run the entire pipeline.
+-- (6) Final Tableau Dashboard : 
 ---
 
 ## Project Overview
