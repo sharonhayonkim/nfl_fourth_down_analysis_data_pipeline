@@ -76,7 +76,7 @@ team2/
 │   └── pipeline_features.py
 │
 ├── dags/
-|   ├── fourth_down_dag.py
+│    ├── fourth_down_dag.py
 │   └── sql/
 │       ├── 10_copy_into_staging.sql
 │       └── 20_build_dims_facts.sql
