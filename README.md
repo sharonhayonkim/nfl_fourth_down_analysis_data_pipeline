@@ -5,6 +5,14 @@ This repository contains Team 2’s **NFL x Weather Analytics Pipeline** project
 The pipeline processes raw input data from the bronze layer, transforms it using PySpark, builds business-level aggregates, loads curated datasets into Snowflake, and supports final visualization in Tableau.
 
 ---
+## Instructions
+1.) Clone the Git repo 
+2.) Rename .env.example to .env
+3.) Download the input data from here: https://drive.google.com/drive/folders/1LIvGGakadSXzA0yxhmH698Tgx-u_PhNO?usp=sharing
+4.) Unzip the data such that bronze folder appears inside team2 folder (For detailed view of folder structure see below)
+5.) Run bash run_scripts.py command inside team2 directory to run the entire pipeline.
+6.) Final Tableau Dashboard : 
+---
 
 ## Project Overview
 
@@ -68,12 +76,13 @@ team2/
 │   └── pipeline_features.py
 │
 ├── dags/
+|   ├── fourth_down_dag.py
 │   └── sql/
 │       ├── 10_copy_into_staging.sql
 │       └── 20_build_dims_facts.sql
 │
-├── scripts/
-│   └── run_scripts.sh
+├── run_scripts.sh
+│   
 │
 ├── run_snowflake_sql.py
 ├── requirements.txt
