@@ -45,6 +45,7 @@ IFF(COALESCE(TRY_TO_NUMBER(TO_VARCHAR("div_game")), 0) >= 1, TRUE, FALSE)       
   -- team fields
   "team_id"::STRING                                AS TEAM_ID,
   "team_name"::STRING                              AS TEAM_NAME,
+  "posteam_type"::STRING                           AS POSTEAM_TYPE,
   "posteam_abbr"::STRING                           AS POSTEAM_ABBR,
   "team_conf"::STRING                              AS TEAM_CONF,
   "team_division"::STRING                          AS TEAM_DIVISION,
@@ -311,6 +312,8 @@ WITH base AS (
     SEASON,
     SEASON_TYPE,
     COALESCE(TEAM_ID, POSTEAM_ABBR) AS TEAM_NK,
+    POSTEAM_ABBR,
+    POSTEAM_TYPE,
 
     DOWN,
     YDSTOGO,
@@ -355,6 +358,8 @@ SELECT
   s.SEASON_KEY,
   si.SITUATION_KEY,
   we.WEATHER_KEY,
+  b.POSTEAM_ABBR,
+  b.POSTEAM_TYPE,
 
   b.GAME_ID,
   b.PLAY_ID,

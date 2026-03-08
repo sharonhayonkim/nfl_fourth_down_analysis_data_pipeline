@@ -4,7 +4,6 @@ from pyspark.sql import SparkSession
 from pyspark.sql.functions import col, when
 
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 GOLD_BASE = PROJECT_ROOT / "gold"
 

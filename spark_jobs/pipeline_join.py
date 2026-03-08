@@ -54,6 +54,9 @@ GOLD_PATH = GOLD_BASE / "gold_fourthdown"
 
 
 
+# Validate inputs
+
+
 required_paths = [
     (IN_TEAMS, "cleaned_teams"),
     (IN_SCHEDULES, "cleaned_schedules"),
@@ -81,6 +84,8 @@ spark.sparkContext.setLogLevel("WARN")
 NON_US_STADIUM_IDS = ["LON00", "LON01", "LON02", "MEX00", "GER00", "FRA00", "SAO00"]
 
 
+# 1. Load Weather and Bridge Mapper
+
 bridge_df = spark.read.parquet(spark_path(IN_WEATHER_BRIDGE_MAPPER))
 weather_df = spark.read.parquet(spark_path(IN_WEATHER))
 
@@ -98,6 +103,7 @@ if missing_bridge:
     raise ValueError(f"Missing expected bridge columns: {missing_bridge}")
 
 
+# 2. Prepare Averaged Weather Data
 weather_avg_df = (
     bridge_df.join(weather_df, on="station_id", how="inner")
     .withColumn("w_date", to_date(col("DATE")))
@@ -141,8 +147,7 @@ pbp_df = (
 )
 
 
-# Load Schedules
-
+#Load Schedules
 sch_cols = [
     "game_id", "season", "game_type", "gameday", "total", "overtime", "stadium_id",
     "gsis", "pfr", "away_qb_id", "home_qb_id", "away_qb_name", "home_qb_name"
@@ -155,7 +160,7 @@ schedules_df = (
     .filter(~col("stadium_id").isin(NON_US_STADIUM_IDS))
 )
 
-
+# Load Teams
 teams_cols = [
     "team_abbr", "team_name", "team_id", "team_conf", "team_division",
     "team_color", "team_color2", "team_logo_wikipedia"
@@ -164,12 +169,12 @@ teams_cols = [
 teams_raw = spark.read.parquet(spark_path(IN_TEAMS))
 teams_df = teams_raw.select(*existing_cols(teams_raw, teams_cols))
 
-
 schedules_df2 = schedules_df.withColumnRenamed("stadium_id", "sched_stadium_id")
 
 gold_df = pbp_df.join(schedules_df2, on="game_id", how="inner")
 
 
+# Join weather averages using stadium_id and gameday
 gold_df = gold_df.withColumn("gameday_dt", to_date(col("gameday")))
 
 weather_renamed = weather_avg_df.withColumnRenamed("stadium_id", "w_stadium_id")
@@ -181,6 +186,8 @@ gold_df = gold_df.join(
 )
 
 
+# Weather fallback + dome logic
+# NOAA -> PBP -> neutral defaults
 gold_df = (
     gold_df.withColumn("roof_norm", lower(trim(col("roof"))))
            .withColumn("temp_num", col("temp").cast("double"))
@@ -206,8 +213,6 @@ gold_df = (
         .otherwise(coalesce(col("avg_precip"), lit(0.0)))
     )
 )
-
-# Team metadata join
 
 teams_posteam = teams_df.withColumnRenamed("team_abbr", "posteam_abbr")
 
