@@ -1,9 +1,0 @@
-<<<<<<< HEAD
-Hello Git
-Second line
-=======
-hello world
->>>>>>> 7b4c7c9 (new commit)
-hi this is shawon testing
-
-testing testing 
