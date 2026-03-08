@@ -4,17 +4,6 @@ from pyspark.sql import SparkSession
 from pyspark.sql.functions import col, when
 
 
-# ==============================================================================
-# LOCAL PROJECT PATHS
-# Assumes structure like:
-# team2/
-#   gold/
-#     gold_fourthdown/
-#   spark_jobs/
-#     pipeline_clean.py
-#     pipeline_join.py
-#     pipeline_features.py
-# ==============================================================================
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 GOLD_BASE = PROJECT_ROOT / "gold"
 
@@ -30,15 +19,8 @@ def assert_exists(path_obj: Path, label: str) -> None:
     if not path_obj.exists():
         raise FileNotFoundError(f"{label} not found: {path_obj}")
 
-
-# ------------------------------------------------------------------------------
-# Input from pipeline_join.py output
-# ------------------------------------------------------------------------------
 GOLD_INPUT_PATH = GOLD_BASE / "gold_fourthdown"
 
-# ------------------------------------------------------------------------------
-# Output feature table
-# ------------------------------------------------------------------------------
 FEATURE_PATH = GOLD_BASE / "gold_4th_down_features"
 
 assert_exists(GOLD_INPUT_PATH, "gold_fourthdown output from pipeline_join.py")
@@ -59,9 +41,6 @@ gold_df = spark.read.parquet(spark_path(GOLD_INPUT_PATH))
 
 features_df = gold_df
 
-# ------------------------------------------------------------------------------
-# Drop ETL/intermediate columns you do not want downstream
-# ------------------------------------------------------------------------------
 cols_to_drop = [
     "temp",
     "wind",
@@ -81,9 +60,6 @@ features_df = features_df.drop(*existing_to_drop)
 print("Dropped columns:", existing_to_drop)
 print("Feature DF columns after drop:", len(features_df.columns))
 
-# ------------------------------------------------------------------------------
-# Core decision flags
-# ------------------------------------------------------------------------------
 features_df = features_df.withColumn(
     "is_fg_attempt",
     when(
@@ -111,9 +87,6 @@ features_df = features_df.withColumn(
     ).otherwise(0)
 )
 
-# ------------------------------------------------------------------------------
-# Buckets
-# ------------------------------------------------------------------------------
 features_df = features_df.withColumn(
     "ydstogo_bucket",
     when(col("ydstogo") <= 2, "1-2")
@@ -175,9 +148,6 @@ features_df = features_df.withColumn(
     .otherwise("Precip")
 )
 
-# ------------------------------------------------------------------------------
-# Drop low-quality or unnecessary outcome columns if they exist
-# ------------------------------------------------------------------------------
 drop_if_exists = [
     "two_point_conv_result",
     "extra_point_result",
@@ -189,9 +159,6 @@ if existing_bad_cols:
 
 print("Dropped low-quality outcome columns:", existing_bad_cols)
 
-# ------------------------------------------------------------------------------
-# Write final feature table
-# ------------------------------------------------------------------------------
 features_df.write.mode("overwrite").parquet(spark_path(FEATURE_PATH))
 
 print("Gold Feature table successfully written to:", FEATURE_PATH)

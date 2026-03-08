@@ -7,15 +7,6 @@ from pyspark.sql.types import IntegerType, FloatType
 from pyspark.sql.window import Window
 
 
-# ==============================================================================
-# LOCAL PROJECT PATHS
-# Expected structure:
-# team2/
-#   bronze/
-#   silver/
-#   spark_jobs/
-#       pipeline_clean.py
-# ==============================================================================
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 BRONZE_BASE = PROJECT_ROOT / "bronze"
 SILVER_BASE = PROJECT_ROOT / "silver"
@@ -51,10 +42,7 @@ def write_parquet(df, out_path: Path) -> None:
     safe_delete_dir(out_path)
     df.write.mode("overwrite").parquet(spark_path(out_path))
 
-
-# ------------------------------------------------------------------------------
-# Input Paths (Bronze Layer)
-# ------------------------------------------------------------------------------
+#input directories
 IN_OFFICIALS = BRONZE_BASE / "dimensions" / "officials.csv"
 IN_TEAMS = BRONZE_BASE / "dimensions" / "teams.csv"
 IN_ROSTERS = BRONZE_BASE / "dimensions" / "rosters.csv"
@@ -74,9 +62,8 @@ IN_PLAY_BY_PLAY = BRONZE_BASE / "pbp"
 IN_WEATHER_RAW = BRONZE_BASE / "weather"
 IN_WEATHER_BRIDGE = BRONZE_BASE / "bridge_stadium_station.csv"
 
-# ------------------------------------------------------------------------------
 # Output Paths (Silver Layer)
-# ------------------------------------------------------------------------------
+
 OUT_OFFICIALS = SILVER_BASE / "cleaned_officials"
 OUT_TEAMS = SILVER_BASE / "cleaned_teams"
 OUT_ROSTERS = SILVER_BASE / "cleaned_rosters"
@@ -96,9 +83,9 @@ OUT_PLAY_BY_PLAY = SILVER_BASE / "cleaned_pbp"
 OUT_WEATHER_SILVER = SILVER_BASE / "cleaned_weather_master"
 OUT_WEATHER_MAPPER_B_SILVER = SILVER_BASE / "cleaned_weather_bridge_mapper"
 
-# ------------------------------------------------------------------------------
+
 # Validate required inputs
-# ------------------------------------------------------------------------------
+
 required_paths = [
     (IN_OFFICIALS, "officials.csv"),
     (IN_TEAMS, "teams.csv"),
@@ -125,9 +112,7 @@ print(f"PROJECT_ROOT: {local_str(PROJECT_ROOT)}")
 print(f"BRONZE_BASE:  {local_str(BRONZE_BASE)}")
 print(f"SILVER_BASE:  {local_str(SILVER_BASE)}")
 
-# ------------------------------------------------------------------------------
-# Spark Session
-# ------------------------------------------------------------------------------
+
 spark = (
     SparkSession.builder
     .appName("NFL_Bronze_to_Silver_Pipeline")
@@ -270,7 +255,7 @@ rw_df = rw_df.na.fill({
 })
 write_parquet(rw_df, OUT_ROSTERS_WEEKLY)
 
-# 13. Schedules
+# Schedules
 schedules_df = spark.read.csv(spark_path(IN_SCHEDULES), header=True, inferSchema=True)
 
 if "nfl_detail_id" in schedules_df.columns:
@@ -304,7 +289,7 @@ for c in odds_cols:
 
 write_parquet(schedules_df, OUT_SCHEDULES)
 
-# 14. Play by Play
+# Play by Play
 pbp_df = spark.read.csv(spark_path(IN_PLAY_BY_PLAY), header=True, inferSchema=True)
 pbp_df = (
     pbp_df.na.fill({
@@ -354,7 +339,7 @@ write_parquet(pbp_df, OUT_PLAY_BY_PLAY)
 
 print("--- CLEANING ADDITIONAL TABLES ---")
 
-# 6. Injuries
+#  Injuries
 injuries_df = spark.read.csv(spark_path(IN_INJURIES), header=True, inferSchema=True)
 
 if "season" in injuries_df.columns:
@@ -378,7 +363,7 @@ if "date_modified" in injuries_df.columns:
 
 write_parquet(injuries_df, OUT_INJURIES)
 
-# 7. Next Gen Stats
+#  Next Gen Stats
 ngs_df = spark.read.csv(spark_path(IN_NEXTGEN_STATS), header=True, inferSchema=True)
 
 if {"player_short_name", "player_first_name", "player_last_name"}.issubset(set(ngs_df.columns)):
@@ -400,7 +385,7 @@ ngs_numeric = [
 ngs_df = ngs_df.na.fill({c: 0.0 for c in ngs_numeric})
 write_parquet(ngs_df, OUT_NEXTGEN_STATS)
 
-# 8. Participation
+#  Participation
 participation_df = spark.read.csv(spark_path(IN_PARTICIPATION), header=True, inferSchema=True)
 
 participation_fill = {
@@ -423,11 +408,11 @@ participation_fill = {k: v for k, v in participation_fill.items() if k in partic
 participation_df = participation_df.na.fill(participation_fill)
 write_parquet(participation_df, OUT_PARTICIPATION)
 
-# 11. Snap Counts
+#  Snap Counts
 snap_counts_df = spark.read.csv(spark_path(IN_SNAP_COUNTS), header=True, inferSchema=True)
 write_parquet(snap_counts_df, OUT_SNAP_COUNTS)
 
-# 12. Team Stats
+#  Team Stats
 team_stats_df = spark.read.csv(spark_path(IN_TEAM_STATS), header=True, inferSchema=True)
 
 ts_fill = {

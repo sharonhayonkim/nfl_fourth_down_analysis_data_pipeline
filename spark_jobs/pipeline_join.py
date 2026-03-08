@@ -15,16 +15,6 @@ from pyspark.sql.functions import (
 )
 
 
-# ==============================================================================
-# LOCAL PROJECT PATHS
-# Assumes structure like:
-# team2/
-#   silver/
-#   gold/
-#   spark_jobs/
-#       pipeline_clean.py
-#       pipeline_join.py
-# ==============================================================================
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SILVER_BASE = PROJECT_ROOT / "silver"
 GOLD_BASE = PROJECT_ROOT / "gold"
@@ -47,25 +37,23 @@ def existing_cols(df, cols):
     return [c for c in cols if c in df.columns]
 
 
-# ------------------------------------------------------------------------------
+
 # Input Paths (Silver Layer - Parquet)
-# These should match outputs from pipeline_clean.py
-# ------------------------------------------------------------------------------
 IN_TEAMS = SILVER_BASE / "cleaned_teams"
 IN_SCHEDULES = SILVER_BASE / "cleaned_schedules"
 IN_PBP = SILVER_BASE / "cleaned_pbp"
 IN_WEATHER = SILVER_BASE / "cleaned_weather_master"
 IN_WEATHER_BRIDGE_MAPPER = SILVER_BASE / "cleaned_weather_bridge_mapper"
 
-# ------------------------------------------------------------------------------
+
 # Output Path (Gold Layer)
-# ------------------------------------------------------------------------------
+
 GOLD_PATH = GOLD_BASE / "gold_fourthdown"
 
 
-# ------------------------------------------------------------------------------
+
 # Validate inputs
-# ------------------------------------------------------------------------------
+
 required_paths = [
     (IN_TEAMS, "cleaned_teams"),
     (IN_SCHEDULES, "cleaned_schedules"),
@@ -81,9 +69,6 @@ print(f"PROJECT_ROOT: {PROJECT_ROOT}")
 print(f"SILVER_BASE:  {SILVER_BASE}")
 print(f"GOLD_PATH:    {GOLD_PATH}")
 
-# ------------------------------------------------------------------------------
-# Spark Session
-# ------------------------------------------------------------------------------
 spark = (
     SparkSession.builder
     .appName("NFL_Gold_Join_Pipeline")
@@ -94,13 +79,9 @@ spark.sparkContext.setLogLevel("WARN")
 
 NON_US_STADIUM_IDS = ["LON00", "LON01", "LON02", "MEX00", "GER00", "FRA00", "SAO00"]
 
-# ------------------------------------------------------------------------------
+
 # 1. Load Weather and Bridge Mapper
-# bridge_df expected cols like:
-# [stadium_id, stadium, station_id, distance_km, method]
-# weather_df expected cols like:
-# [STATION, DATE, AWND, PRCP, TMAX, TMIN, station_id, ...]
-# ------------------------------------------------------------------------------
+
 bridge_df = spark.read.parquet(spark_path(IN_WEATHER_BRIDGE_MAPPER))
 weather_df = spark.read.parquet(spark_path(IN_WEATHER))
 
@@ -117,10 +98,8 @@ missing_bridge = [c for c in bridge_needed if c not in bridge_df.columns]
 if missing_bridge:
     raise ValueError(f"Missing expected bridge columns: {missing_bridge}")
 
-# ------------------------------------------------------------------------------
+
 # 2. Prepare Averaged Weather Data
-# Join bridge to weather and average metrics for each stadium on each day
-# ------------------------------------------------------------------------------
 weather_avg_df = (
     bridge_df.join(weather_df, on="station_id", how="inner")
     .withColumn("w_date", to_date(col("DATE")))
@@ -132,9 +111,6 @@ weather_avg_df = (
     )
 )
 
-# ------------------------------------------------------------------------------
-# 3. Load and Filter Play-by-Play
-# ------------------------------------------------------------------------------
 pbp_cols = [
     "play_id", "game_id", "old_game_id", "home_team", "away_team", "season_type",
     "week", "posteam", "posteam_type", "defteam", "side_of_field", "yardline_100",
@@ -166,9 +142,8 @@ pbp_df = (
     .select(*existing_cols(pbp_raw, pbp_cols))
 )
 
-# ------------------------------------------------------------------------------
-# 4. Load Schedules
-# ------------------------------------------------------------------------------
+
+#Load Schedules
 sch_cols = [
     "game_id", "season", "game_type", "gameday", "total", "overtime", "stadium_id",
     "gsis", "pfr", "away_qb_id", "home_qb_id", "away_qb_name", "home_qb_name"
@@ -181,9 +156,7 @@ schedules_df = (
     .filter(~col("stadium_id").isin(NON_US_STADIUM_IDS))
 )
 
-# ------------------------------------------------------------------------------
-# 5. Load Teams
-# ------------------------------------------------------------------------------
+# Load Teams
 teams_cols = [
     "team_abbr", "team_name", "team_id", "team_conf", "team_division",
     "team_color", "team_color2", "team_logo_wikipedia"
@@ -192,16 +165,12 @@ teams_cols = [
 teams_raw = spark.read.parquet(spark_path(IN_TEAMS))
 teams_df = teams_raw.select(*existing_cols(teams_raw, teams_cols))
 
-# ------------------------------------------------------------------------------
-# 6. Join PBP to Schedules
-# ------------------------------------------------------------------------------
 schedules_df2 = schedules_df.withColumnRenamed("stadium_id", "sched_stadium_id")
 
 gold_df = pbp_df.join(schedules_df2, on="game_id", how="inner")
 
-# ------------------------------------------------------------------------------
-# 7. Join Weather by stadium + gameday
-# ------------------------------------------------------------------------------
+
+# Join weather averages using stadium_id and gameday
 gold_df = gold_df.withColumn("gameday_dt", to_date(col("gameday")))
 
 weather_renamed = weather_avg_df.withColumnRenamed("stadium_id", "w_stadium_id")
@@ -212,10 +181,9 @@ gold_df = gold_df.join(
     how="left"
 )
 
-# ------------------------------------------------------------------------------
-# 8. Weather fallback + dome logic
+
+# Weather fallback + dome logic
 # NOAA -> PBP -> neutral defaults
-# ------------------------------------------------------------------------------
 gold_df = (
     gold_df.withColumn("roof_norm", lower(trim(col("roof"))))
            .withColumn("temp_num", col("temp").cast("double"))
@@ -242,9 +210,6 @@ gold_df = (
     )
 )
 
-# ------------------------------------------------------------------------------
-# 9. Team metadata join
-# ------------------------------------------------------------------------------
 teams_posteam = teams_df.withColumnRenamed("team_abbr", "posteam_abbr")
 
 gold_df = gold_df.join(
@@ -253,9 +218,6 @@ gold_df = gold_df.join(
     how="left"
 )
 
-# ------------------------------------------------------------------------------
-# 10. Coverage stats
-# ------------------------------------------------------------------------------
 cov = gold_df.agg(
     count("*").alias("rows"),
     fsum(when(col("avg_temp").isNotNull(), 1).otherwise(0)).alias("rows_with_noaa_temp"),
@@ -271,9 +233,8 @@ if cov["rows"] and cov["rows"] > 0:
     print("NOAA temp coverage %:", cov["rows_with_noaa_temp"] / cov["rows"])
     print("Final temp coverage %:", cov["rows_with_final_temp"] / cov["rows"])
 
-# ------------------------------------------------------------------------------
-# 11. Save Gold
-# ------------------------------------------------------------------------------
+
+
 gold_df.write.mode("overwrite").parquet(spark_path(GOLD_PATH))
 
 print(f"Gold table successfully built at: {GOLD_PATH}")
