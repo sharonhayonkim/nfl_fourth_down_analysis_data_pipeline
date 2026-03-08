@@ -1,3 +1,5 @@
 snowflake-connector-python
 pyspark
 python-dotenv
+jdk
+
