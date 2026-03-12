@@ -53,7 +53,7 @@ The project follows this layered architecture:
 
 ---
 
-# NFL × Weather Airflow Pipeline Setup
+# Alternative 1 (Using Composer Airflow on GCS) Pipeline Setup
 
 This repository contains an end-to-end data pipeline that processes **NFL and Weather data using Spark on Dataproc**, orchestrated with **Airflow (GCP Composer)**, stored in **Snowflake**, and visualized in **Tableau**.
 
@@ -340,7 +340,7 @@ Tableau Dashboards
 ```
 
 ---
-## Alternative to ruun this spark jobs using bash script locally :
+# Alternative 2 to run this spark jobs using bash script locally :
 1. Clone the Git repo sitory using command : ```git clone https://github.com/Prof-Rosario-UCLA/team2```
 2. Create a .env file under the team2 directory and add:
 ```
