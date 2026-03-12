@@ -75,7 +75,7 @@ cd team2
 
 Download the bronze input dataset from the following Google Drive link:
 
-[https://drive.google.com/drive/folders/1LIvGGakadSXzA0yxhmH698Tgx-u_PhNO](https://drive.google.com/drive/folders/1LIvGGakadSXzA0yxhmH698Tgx-u_PhNO)
+[Input Dataset (bronze)](https://drive.google.com/drive/folders/1LIvGGakadSXzA0yxhmH698Tgx-u_PhNO)
 
 Download the entire **bronze folder**.
 
