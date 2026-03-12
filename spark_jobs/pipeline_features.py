@@ -78,6 +78,8 @@ features_df = features_df.withColumn(
     ).otherwise(0)
 )
 
+
+
 features_df = features_df.withColumn(
     "is_punt",
     when(col("play_type") == "punt", 1).otherwise(0)
