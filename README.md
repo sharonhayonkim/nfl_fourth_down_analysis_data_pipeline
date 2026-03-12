@@ -5,14 +5,6 @@ This repository contains Team 2’s **NFL x Weather Analytics Pipeline** project
 The pipeline processes raw input data from the bronze layer, transforms it using PySpark, builds business-level aggregates, loads curated datasets into Snowflake, and supports final visualization in Tableau.
 
 ---
-## Instructions
-1. Clone the Git repo sitory using command : ```git clone https://github.com/Prof-Rosario-UCLA/team2```
-2. Rename ```.env.example``` to ```.env```
-3. Download the input data from here : [Input datasets (Bronze)](https://drive.google.com/drive/folders/1LIvGGakadSXzA0yxhmH698Tgx-u_PhNO?usp=sharing)
-4. Unzip the data such that bronze folder appears inside team2 folder (For detailed view of folder structure see below)
-5. Run ```bash run_scripts.py``` command inside team2 directory to run the entire pipeline.
-6. Final Tableau Dashboard : 
----
 
 ## Project Overview
 
@@ -60,6 +52,313 @@ The project follows this layered architecture:
    - Final Snowflake fact and dimension tables are used for dashboard creation and visualization
 
 ---
+
+# NFL × Weather Airflow Pipeline Setup
+
+This repository contains an end-to-end data pipeline that processes **NFL and Weather data using Spark on Dataproc**, orchestrated with **Airflow (GCP Composer)**, stored in **Snowflake**, and visualized in **Tableau**.
+
+Follow the steps below to reproduce the pipeline on your own system.
+
+---
+
+# 1. Clone the Repository
+
+```bash
+git clone <your-repository-url>
+cd team2
+```
+
+
+---
+
+# 2. Download Input Dataset (Bronze Layer)
+
+Download the bronze input dataset from the following Google Drive link:
+
+[https://drive.google.com/drive/folders/1LIvGGakadSXzA0yxhmH698Tgx-u_PhNO](https://drive.google.com/drive/folders/1LIvGGakadSXzA0yxhmH698Tgx-u_PhNO)
+
+Download the entire **bronze folder**.
+
+---
+
+# 3. Upload Bronze Data to GCS
+
+Create a bucket in **Google Cloud Storage (GCS)** and upload the downloaded bronze dataset.
+
+Example structure:
+
+```
+gs://your-bucket-name/
+    bronze/
+        nfl_data.parquet
+        weather_data.parquet
+```
+
+This bucket will act as the **Bronze Layer** for the pipeline.
+
+---
+
+# 4. Upload Spark Jobs to Dataproc Bucket
+
+The repository contains a folder named:
+
+```
+spark_jobs/
+```
+
+Upload this folder to the **Dataproc cluster bucket**.
+
+These Spark jobs perform:
+
+* Data cleaning
+* Feature engineering
+* Dataset joins
+* Transformations from **Bronze → Silver → Gold**
+
+---
+
+# 5. Create a Service Account
+
+Navigate to:
+
+```
+GCP Console → IAM & Admin → Service Accounts
+```
+
+Steps:
+
+1. Click **Create Service Account**
+2. Assign appropriate roles such as
+
+   * Dataproc Admin
+   * Storage Admin
+   * Composer Worker
+3. Save the service account
+
+This service account will be used when creating the Composer environment.
+
+---
+
+# 6. Create a Composer Environment (Airflow)
+
+Navigate to:
+
+```
+GCP Console → Composer → Create Environment
+```
+
+Configuration:
+
+* Composer Version: **Composer 2**
+* Region: same region as your Dataproc cluster
+* Service Account: use the service account created earlier
+
+Wait until the Composer environment is fully created.
+
+---
+
+# 7. Upload DAG Files to Composer
+
+Once Composer is ready:
+
+1. Open the **DAGs folder** of the Composer environment
+2. Upload the **dag folder from this repository**
+
+Repository structure:
+
+```
+dag/
+    dag.py
+    sql/
+        snowflake_sql_files.sql
+```
+
+The SQL folder contains queries executed in Snowflake during pipeline execution.
+
+---
+
+# 8. Install Required PyPI Package
+
+In the Composer environment go to:
+
+```
+Composer → Environment → PyPI Packages
+```
+
+Add the following package:
+
+```
+apache-airflow-providers-snowflake
+```
+
+Wait for Composer to update the environment.
+
+---
+
+# 9. Configure Snowflake Connection in Airflow
+
+Open **Airflow UI** and navigate to:
+
+```
+Admin → Connections → Add Connection
+```
+
+Fill in the details below.
+
+**Connection Id**
+
+```
+snowflake_fourth_down
+```
+
+**Connection Type**
+
+```
+Snowflake
+```
+
+**Schema**
+
+```
+STAGING
+```
+
+**Login**
+
+```
+<YOUR_SNOWFLAKE_USERNAME>
+```
+
+**Password**
+
+```
+<YOUR_PASSWORD_OR_PAT_TOKEN>
+```
+
+**Extra**
+
+```json
+{
+  "account": "<your account identifier in snowflake>",
+  "schema": "STAGING",
+  "role": "ACCOUNTADMIN",
+  "insecure_mode": false,
+  "warehouse": "FOURTH_DOWN_WH",
+  "database": "FOURTH_DOWN_DM"
+}
+```
+
+---
+
+# 10. Update Bronze Path in Spark Jobs
+
+If you are running the pipeline on your own GCS bucket, update the **bronze data path** inside the Spark job files.
+
+Example:
+
+```
+# here you should add your bucket address where you stored bronze
+BUCKET_NAME = "msba405-btp-raw-west1" 
+```
+
+Ensure all Spark scripts reference your correct bucket path.
+
+---
+
+# 11. Connect Tableau to Snowflake
+
+Open **Tableau** and create a new data source.
+
+Steps:
+
+1. Select **Snowflake Connector**
+2. Enter your Snowflake credentials
+3. Connect to database:
+
+```
+FOURTH_DOWN_DM
+```
+
+You can now visualize the **Gold Layer tables** generated by the pipeline.
+
+---
+
+# 12. Trigger the Airflow DAG
+
+Open **Airflow UI** and locate the pipeline DAG.
+
+Steps:
+
+1. Turn **DAG toggle ON**
+2. Click **Trigger DAG**
+
+Airflow will now execute the pipeline:
+
+```
+Bronze (GCS)
+      ↓
+Spark Cleaning & Transformations (Dataproc)
+      ↓
+Silver Layer
+      ↓
+Gold Layer
+      ↓
+Snowflake
+      ↓
+Tableau Visualization
+```
+
+---
+
+# Pipeline Architecture
+
+```
+Bronze Data (GCS)
+        │
+        ▼
+Spark Jobs (Dataproc)
+        │
+        ▼
+Airflow Orchestration (Composer)
+        │
+        ▼
+Snowflake Data Warehouse
+        │
+        ▼
+Tableau Dashboards
+```
+
+---
+
+# Notes
+
+* Ensure your **Dataproc cluster is running** before triggering the DAG
+* Composer and Dataproc should be deployed in the **same region**
+* Snowflake credentials must have permissions to create and write tables in the target database
+
+```
+```
+
+---
+## Alternative to ruun this spark jobs using bash script locally :
+1. Clone the Git repo sitory using command : ```git clone https://github.com/Prof-Rosario-UCLA/team2```
+2. Create a .env file under the team2 directory and add:
+```
+SNOWFLAKE_USER= <your username in snowflake>
+SNOWFLAKE_PASSWORD= <your password/PAT>
+SNOWFLAKE_ACCOUNT= <your account identifier>
+SNOWFLAKE_WAREHOUSE=FOURTH_DOWN_WH
+SNOWFLAKE_DATABASE=FOURTH_DOWN_DM
+SNOWFLAKE_SCHEMA=STAGING
+SNOWFLAKE_ROLE=ACCOUNTADMIN
+```
+3. Download the input data from here : [Input datasets (Bronze)](https://drive.google.com/drive/folders/1LIvGGakadSXzA0yxhmH698Tgx-u_PhNO?usp=sharing)
+4. Unzip the data such that bronze folder appears inside team2 folder (For detailed view of folder structure see below)
+5. Run ```bash run_scripts.py``` command inside team2 directory to run the entire pipeline.
+6. Final Tableau Dashboard : 
+---
+
+
 
 ## Repository Structure
 
