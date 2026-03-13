@@ -1,6 +1,6 @@
 # MSBA 405 Final Project — NFL x Weather Analytics Pipeline
 
-This repository contains Team 2’s **NFL x Weather Analytics Pipeline** project. The goal of this project is to analyze how **NFL teams and players behave in fourth-down situations** under different game and weather conditions.
+This repository contains Team 2’s **NFL x Weather Analytics Pipeline** project. The goal of this project is to analyze how **NFL teams (including players) behave in fourth-down situations** under different game and weather conditions.
 
 The pipeline processes raw input data from the bronze layer, transforms it using PySpark, builds business-level aggregates, loads curated datasets into Snowflake, and supports final visualization in Tableau.
 
