@@ -297,7 +297,7 @@ CREATE OR REPLACE STORAGE INTEGRATION GCS_INT
   ENABLED = TRUE
   STORAGE_ALLOWED_LOCATIONS = (
     'gcs://msba405-btp-curated/gold/'
-  );
+  ); -- Paste the location of your gold bucket here
 
 -- 3) Check integration details
 DESC STORAGE INTEGRATION GCS_INT;
@@ -305,7 +305,7 @@ DESC STORAGE INTEGRATION GCS_INT;
 -- 4) Validate integration after GCP bucket access is granted
 SELECT SYSTEM$VALIDATE_STORAGE_INTEGRATION(
   'GCS_INT',
-  'gcs://msba405-btp-curated/gold/',
+  'gcs://msba405-btp-curated/gold/',   -- Paste the location of your gold bucket here
   'dummy.txt',
   'list'
 );
