@@ -236,6 +236,15 @@ STAGING
 ```
 <YOUR_PASSWORD_OR_PAT_TOKEN>
 ```
+To generate a Snowflake Programming Access Token (PAT), follow these steps:
+
+1. Go to your **Snowflake profile**
+2. Open **Settings**
+3. Navigate to **Authentication**
+4. Select **Programming Access Tokens**
+5. Click **Generate Token**
+
+Use this token while configuring your Snowflake connection in Airflow. Paste the PAT in the **Password** field of the Snowflake connection.
 
 **Extra**
 
