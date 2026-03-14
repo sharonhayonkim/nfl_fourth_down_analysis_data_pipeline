@@ -359,6 +359,8 @@ Steps:
 
 1. Turn **DAG toggle ON**
 2. Click **Trigger DAG**
+---
+
 
 Airflow will now execute the pipeline:
 
@@ -402,15 +404,12 @@ This is how our final pipeline on Airflow looks like. We implemented a rollback 
 ![pipeline](https://github.com/Prof-Rosario-UCLA/team2/blob/c5c3ba0a9c29c3d425b22d2582207c94d47ec4f8/Screenshot%202026-03-14%20102856.png)
 
 ---
+
 ## Notes
 
 * Ensure your **Dataproc cluster is running** before triggering the DAG
 * Composer and Dataproc should be deployed in the **same region**
 * Snowflake credentials must have permissions to create and write tables in the target database
-
-```
-```
-
 ---
 # Alternative 2 to run this spark jobs using bash script locally :
 1. Clone the Git repo sitory using command : ```git clone https://github.com/Prof-Rosario-UCLA/team2```
