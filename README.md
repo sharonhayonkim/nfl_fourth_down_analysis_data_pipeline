@@ -2,7 +2,7 @@
 
 This repository contains Team 2’s **NFL x Weather Analytics Pipeline** project. The goal of this project is to analyze how **NFL teams (including players) behave in fourth-down situations** under different game and weather conditions.
 
-The pipeline processes raw input data from the bronze layer, transforms it using PySpark, builds business-level aggregates, loads curated datasets into Snowflake, and supports final visualization in Tableau.
+The pipeline processes raw input data from the bronze layer, transforms it using PySpark, loads curated datasets into Snowflake, and supports final visualization using business-level aggregates,  in Tableau.
 
 Our final Tableau Dashboard : [Tableau](https://public.tableau.com/app/profile/paarth.katole7366/viz/NFL_17729330843170/Dashboard1)
 
@@ -16,19 +16,20 @@ Using this pipeline, we:
 - clean and transform raw datasets
 - engineer derived features
 - join NFL and weather data
-- create business-level KPI datasets
 - load data into Snowflake
-- build fact and dimension tables for Tableau dashboards
+- build fact and dimension tables in Snowflake
+- create business-level KPI datasets using Tableau for data visualization
 
 The final output is a **Tableau visualization layer** built on top of Snowflake tables.
 
 ---
 
-## Architecture
+## Data Pipeline Architecture
 
-The project follows this layered architecture:
+The project follows this structured layered architecture:
 
-**Bronze → Silver → Gold → Snowflake → Tableau**
+**GCS(Bronze → Silver → Gold) → Snowflake → Tableau**
+-   **Google Composer sits at the top of the architecture to facilitate orchestration using Airflow**
 
 ### Pipeline Flow
 
