@@ -397,7 +397,11 @@ Tableau Dashboards
 ```
 
 ---
+This is how our final pipeline on Airflow looks like. We implemented a rollback mechanism in the Airflow DAG to maintain data consistency in case of pipeline failures. If any task fails, automated rollback tasks are triggered to remove partially generated data from both GCS storage and Snowflake tables, preventing corrupted or incomplete datasets from propagating downstream. This ensures the pipeline remains reliable, and reproducible.
 
+![pipeline](https://github.com/Prof-Rosario-UCLA/team2/blob/c5c3ba0a9c29c3d425b22d2582207c94d47ec4f8/Screenshot%202026-03-14%20102856.png)
+
+---
 ## Notes
 
 * Ensure your **Dataproc cluster is running** before triggering the DAG
