@@ -116,7 +116,7 @@ def rollback_gcs_outputs_fn():
 
 
 with DAG(
-    dag_id="dataproc_to_snowflake_to_tableau",
+    dag_id="fourth_down_etl",
     default_args=default_args,
     schedule_interval="@daily",
     catchup=True,
